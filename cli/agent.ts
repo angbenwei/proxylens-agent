@@ -9,13 +9,20 @@ import type { Seed } from "../src/agent/types.js";
 type CliOptions = { ticker: string; seedsPath: string; calls: number; seconds: number };
 
 function parseArgs(args: string[]): CliOptions {
-  const options: CliOptions = { ticker: args[0] ?? "TSLA", seedsPath: "seeds/tsla.json", calls: 12, seconds: 120 };
+  const ticker = args[0] ?? "TSLA";
+  const options: CliOptions = {
+    ticker,
+    seedsPath: ticker.toUpperCase() === "TSLA" ? "seeds/tsla.json" : "",
+    calls: 12,
+    seconds: 120
+  };
   for (let index = 1; index < args.length; index++) {
     const arg = args[index];
     if (arg === "--seeds") options.seedsPath = args[++index] ?? options.seedsPath;
     else if (arg === "--calls") options.calls = Number(args[++index] ?? options.calls);
     else if (arg === "--seconds") options.seconds = Number(args[++index] ?? options.seconds);
   }
+  if (!options.seedsPath) throw new Error("--seeds <path> is required for non-TSLA tickers.");
   return options;
 }
 
