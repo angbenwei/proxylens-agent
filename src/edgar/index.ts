@@ -191,7 +191,8 @@ export function createEdgar(opts: {
   const fetchText = async (url: string): Promise<string> => {
     const inMemory = responseCache.get(url);
     if (inMemory !== undefined) return inMemory;
-    const persisted = await opts.cache?.get(url);
+    const persistentUrl = new URL(url).pathname.startsWith("/Archives/edgar/data/");
+    const persisted = persistentUrl ? await opts.cache?.get(url) : undefined;
     if (persisted !== undefined) {
       responseCache.set(url, persisted);
       return persisted;
@@ -199,7 +200,7 @@ export function createEdgar(opts: {
     const response = await secFetch(url);
     const body = await response.text();
     responseCache.set(url, body);
-    await opts.cache?.set(url, body);
+    if (persistentUrl) await opts.cache?.set(url, body);
     return body;
   };
 

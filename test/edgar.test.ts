@@ -25,6 +25,43 @@ describe("EDGAR company and filing lookups", () => {
     await expect(edgar.lookupCompany("NOPE")).rejects.toThrow("Unknown SEC ticker: NOPE");
   });
 
+  it("uses persistent response caching only for immutable Archives documents", async () => {
+    const urls = {
+      tickers: "https://www.sec.gov/files/company_tickers.json",
+      submissions: "https://data.sec.gov/submissions/CIK0000000001.json",
+      search: "https://efts.sec.gov/LATEST/search-index",
+      archive: "https://www.sec.gov/Archives/edgar/data/1/000000000126000001/report.txt"
+    };
+    const cached = new Map<string, string>();
+    const cache = {
+      get: vi.fn(async (key: string) => cached.get(key)),
+      set: vi.fn(async (key: string, value: string) => { cached.set(key, value); })
+    };
+    const fetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url === urls.tickers) {
+        return new Response(JSON.stringify({ "0": { cik_str: 1, ticker: "ONE", title: "One, Inc." } }));
+      }
+      if (url === urls.submissions) {
+        return new Response(JSON.stringify({ filings: { recent: {
+          form: [], filingDate: [], accessionNumber: [], primaryDocument: []
+        } } }));
+      }
+      if (url.startsWith(urls.search)) return new Response(JSON.stringify({ hits: { hits: [] } }));
+      if (url === urls.archive) return new Response("immutable filing text");
+      throw new Error(`Unexpected URL: ${url}`);
+    }) as typeof globalThis.fetch;
+    const edgar = createEdgar({ userAgent: "test", fetch, cache, minIntervalMs: 0 });
+
+    await edgar.lookupCompany("ONE");
+    await edgar.listFilings("1");
+    await edgar.fullTextSearch("query", { from: "2025-01-01", to: "2025-12-31" });
+    await edgar.fetchDocument(urls.archive);
+
+    expect(cache.get.mock.calls.map(([key]) => key)).toEqual([urls.archive]);
+    expect(cache.set.mock.calls.map(([key]) => key)).toEqual([urls.archive]);
+  });
+
   it("pads the submissions CIK, filters exact forms, applies limit, and builds archive URLs", async () => {
     const url = "https://data.sec.gov/submissions/CIK0000000123.json";
     const fetch = mockFetch({
