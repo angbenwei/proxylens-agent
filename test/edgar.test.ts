@@ -96,7 +96,8 @@ describe("document fetching and search", () => {
       <html><head>head noise</head><body>
       <script>script noise</script><style>.x { color: red }</style>
       <ix:header><ix:hidden>ix noise</ix:hidden></ix:header>
-      <p>First &amp; second &lt;word&gt; &#39; &#x1F642; &nbsp; &mdash; &ndash; &rsquo; &ldquo;yes&rdquo;</p>
+      <p>First &amp; second &lt;word&gt; &#39; &#x1F642; &nbsp; &mdash; &ndash; &rsquo; &ldquo;yes&rdquo; zero​width⁠clean﻿</p>
+      <p>Pricewater<b>house</b>Coopers and $<ix:nonFraction>2.0</ix:nonFraction> billion.</p>
       <div style="display:none">hidden display content</div>
       <table><tr><td>Revenue</td><td>$12</td></tr></table>
       <div style="page-break-before: always">Second page</div>
@@ -113,6 +114,9 @@ describe("document fetching and search", () => {
     const text = document.chunks.map((chunk) => chunk.text).join(" ");
     expect(text).toContain("First & second <word> ' 🙂 — – ’ “yes”");
     expect(text).toContain("Revenue $12");
+    expect(text).toContain("zerowidthclean");
+    expect(text).toContain("PricewaterhouseCoopers");
+    expect(text).toContain("$2.0 billion");
     expect(text).toContain("Second page");
     expect(text).not.toMatch(/noise|hidden display content/);
   });
