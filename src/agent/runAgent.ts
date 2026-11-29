@@ -230,12 +230,12 @@ export async function runAgent(options: RunAgentOptions): Promise<Result> {
     });
 
     if (!toolCalls.length) {
-      noToolNudges++;
       if (restrictedFindingTurn) {
         restrictedTurnNeedsFinish = true;
         messages.push({ role: "user", content: "Use a tool, or call finish." });
         continue;
       }
+      noToolNudges++;
       if (forceFinish) {
         forcedFinishTurnsWithoutFinish++;
         if (forcedFinishTurnsWithoutFinish >= 2) {
