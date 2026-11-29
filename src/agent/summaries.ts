@@ -14,7 +14,8 @@ function cikKey(value: unknown): string {
 }
 
 function companyForCik(context: SummaryContext, value: unknown): string {
-  return context.companiesByCik.get(cikKey(value)) ?? (cikKey(value) ? context.companyName : "all EDGAR");
+  const key = cikKey(value);
+  return context.companiesByCik.get(key) ?? (key ? `CIK ${key}` : "all EDGAR");
 }
 
 function formsText(value: unknown): string {

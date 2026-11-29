@@ -98,6 +98,11 @@ function normalizedCik(value: string): string {
   return value.replace(/\D/g, "").replace(/^0+/, "");
 }
 
+function issuerName(context: ToolEnvironment, cik: string, fallback?: string): string {
+  const key = normalizedCik(cik);
+  return context.companiesByCik.get(key) ?? (fallback?.trim() || `CIK ${key || cik}`);
+}
+
 function isSecFilingUrl(value: string): boolean {
   try {
     const url = new URL(value);
@@ -147,20 +152,23 @@ export async function executeTool(context: ToolEnvironment, call: ToolCall): Pro
     const forms = Array.isArray(input.forms) ? input.forms.map(String) : undefined;
     const limit = Math.min(10, Math.max(0, Number(input.limit ?? 5)));
     const filings = await context.edgar.listFilings(cik, forms, limit);
-    const company = context.companiesByCik.get(normalizedCik(cik)) ?? context.companyName;
+    const company = issuerName(context, cik);
     for (const filing of filings) {
       context.urlMeta.set(filing.url, { company, form: filing.form, filedAt: filing.filedAt, url: filing.url });
     }
     return { value: filings, seedId };
   }
   if (call.name === "fullTextSearch") {
-    const rows = await context.edgar.fullTextSearch(String(input.query ?? ""), {
+    const rows = (await context.edgar.fullTextSearch(String(input.query ?? ""), {
       forms: Array.isArray(input.forms) ? input.forms.map(String) : undefined,
       from: typeof input.from === "string" ? input.from : undefined,
       to: typeof input.to === "string" ? input.to : undefined,
       cik: typeof input.cik === "string" ? input.cik : undefined,
       limit: 5
-    });
+    })).map((row) => ({
+      ...row,
+      company: issuerName(context, row.cik, row.company)
+    }));
     for (const row of rows) {
       const meta = { company: row.company, form: row.form, filedAt: row.filedAt, url: row.url };
       context.urlMeta.set(row.url, meta);
