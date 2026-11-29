@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { createEdgarFromEnv, loadEnv } from "./env.js";
 import { DiskCache } from "./diskCache.js";
+import { formatEvent, printResult } from "./format.js";
 import { saveTrace } from "./saveTrace.js";
 import { createLlm, type LlmConfig } from "../src/agent/llm/index.js";
 import { runAgent } from "../src/agent/runAgent.js";
@@ -65,27 +66,11 @@ async function main(): Promise<void> {
     edgar,
     llm: buildLlm(),
     onStep(event) {
-      const seconds = (event.t / 1_000).toFixed(1).padStart(5);
-      const seedId = (event.seedId ?? "--").padEnd(2);
-      const type = event.type.padEnd(11);
-      console.log(`[${seconds}s] ${seedId}  ${type} ${event.summary}`);
+      console.log(formatEvent(event));
     }
   });
 
-  console.log("\nFindings:");
-  if (!result.findings.length) console.log("None");
-  for (const finding of result.findings) {
-    console.log(`${finding.id} ${finding.seedId} ${finding.severity} ${finding.title}`);
-    console.log(`  Quote: "${finding.quote}"`);
-    console.log(`  Source: ${finding.source.form} filed ${finding.source.filedAt}, page ${finding.source.page}`);
-    console.log(`  ${finding.source.url}`);
-  }
-  console.log("\nOutcomes:");
-  for (const outcome of result.outcomes) {
-    console.log(`${outcome.seedId}: ${outcome.outcome} — ${outcome.note}`);
-  }
-  console.log(`\nSummary: ${result.summary}`);
-  console.log(`Usage: ${result.usage.toolCalls} tool calls, ${result.usage.findingAttempts} finding attempts, ${result.usage.seconds.toFixed(1)}s (${result.provider})`);
+  printResult(result);
   const tracePath = await saveTrace(options.ticker, result);
   console.log(`Trace: ${tracePath}`);
 }

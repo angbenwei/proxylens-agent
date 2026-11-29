@@ -7,6 +7,7 @@
     "typecheck": "tsc --noEmit",
     "fetch": "tsx cli/fetch.ts",
     "agent": "tsx cli/agent.ts",
+    "replay": "tsx cli/replay.ts",
     "check:portable": "node scripts/check-portable.mjs"
   },
   "devDependencies": {
