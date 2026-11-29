@@ -360,7 +360,7 @@ export function createEdgar(opts: {
       const defaultFromDate = new Date(today);
       defaultFromDate.setFullYear(defaultFromDate.getFullYear() - 2);
       const params = new URLSearchParams();
-      params.set("q", `"${query}"`);
+      params.set("q", query.includes("\"") ? query : `"${query}"`);
       if (options.forms?.length) params.set("forms", options.forms.join(","));
       params.set("dateRange", "custom");
       params.set("startdt", options.from ?? defaultFromDate.toISOString().slice(0, 10));
