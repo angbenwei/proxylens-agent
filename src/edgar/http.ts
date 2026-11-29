@@ -17,7 +17,8 @@ export function createSecFetch(
     await previous;
 
     try {
-      const waitMs = Math.max(0, minIntervalMs - (Date.now() - lastRequestAt));
+      const intervalMs = minIntervalMs > 0 ? minIntervalMs + 5 : 0;
+      const waitMs = Math.max(0, intervalMs - (Date.now() - lastRequestAt));
       if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs));
       lastRequestAt = Date.now();
       return await fetchImpl(url, {
