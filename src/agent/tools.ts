@@ -98,6 +98,18 @@ function normalizedCik(value: string): string {
   return value.replace(/\D/g, "").replace(/^0+/, "");
 }
 
+function isSecFilingUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:"
+      && (url.host === "www.sec.gov" || url.host === "sec.gov")
+      && !url.username
+      && !url.password;
+  } catch {
+    return false;
+  }
+}
+
 function quoteSharesEightWords(quote: string, flag: string): boolean {
   const quoteWords = normalize(quote).toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
   const flagWords = normalize(flag).toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
@@ -157,6 +169,7 @@ export async function executeTool(context: ToolEnvironment, call: ToolCall): Pro
   }
   if (call.name === "fetchDocument") {
     const url = String(input.url ?? "");
+    if (!isSecFilingUrl(url)) throw new Error("Only sec.gov filing URLs can be fetched.");
     const document = await context.edgar.fetchDocument(url);
     context.fetchedDocs.add(document.docId);
     context.docs.set(document.docId, document);

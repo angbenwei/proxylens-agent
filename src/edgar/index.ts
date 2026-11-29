@@ -96,6 +96,18 @@ function decodeEntities(value: string): string {
   });
 }
 
+function isSecFilingUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:"
+      && (url.host === "www.sec.gov" || url.host === "sec.gov")
+      && !url.username
+      && !url.password;
+  } catch {
+    return false;
+  }
+}
+
 function htmlToText(source: string): string {
   let value = source.replace(/[\u200b-\u200d\u2060\ufeff]/g, "");
   value = value.replace(/<(script|style|head)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, " ");
@@ -273,13 +285,15 @@ export function createEdgar(opts: {
     },
 
     async fetchDocument(url) {
-      const segments = new URL(url).pathname.split("/").filter(Boolean);
+      if (!isSecFilingUrl(url)) throw new Error("Only sec.gov filing URLs can be fetched.");
+      const parsedUrl = new URL(url);
+      const segments = parsedUrl.pathname.split("/").filter(Boolean);
       const filename = decodeURIComponent(segments.at(-1) ?? "");
       const accessionSegment = segments.at(-2) ?? "";
       const accession = accessionSegment.replace(/-/g, "");
       const docId = `${accession || segments.at(-2)}/${filename || segments.at(-1)}`;
       const source = await fetchText(url);
-      const htmlDocument = /\.(?:html?|xhtml)$/i.test(new URL(url).pathname)
+      const htmlDocument = /\.(?:html?|xhtml)$/i.test(parsedUrl.pathname)
         || /<(?:!doctype\s+html|html|head|body|script|style|ix:header|p|div|table|tr|td|th|br|span|hr)\b/i.test(source);
       const text = htmlDocument ? htmlToText(source) : source.trim();
       const pageTexts = text.includes("\f")

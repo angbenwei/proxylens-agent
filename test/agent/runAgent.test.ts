@@ -185,4 +185,30 @@ describe("runAgent", () => {
       note: "Claimed confirmed. (downgraded: no verified finding)"
     });
   });
+
+  it("rejects non-sec.gov document URLs before fetching", async () => {
+    const { edgar } = fakeEdgar();
+    const fetchDocument = vi.spyOn(edgar, "fetchDocument");
+    let turn = 0;
+    const llm: Llm = {
+      name: "url-restriction-test",
+      async next() {
+        if (turn++ === 0) {
+          return {
+            toolCalls: [toolCall("external", "fetchDocument", { url: "https://example.com/filing.htm" })]
+          };
+        }
+        return {
+          toolCalls: [toolCall("finish", "finish", {
+            summary: "Finished.",
+            outcomes: fixtureSeeds.map((seed) => ({ seedId: seed.id, outcome: "nothing_found", note: "No evidence." }))
+          })]
+        };
+      }
+    };
+    const result = await runAgent({ ticker: "TSLA", seeds: fixtureSeeds, llm, edgar });
+
+    expect(fetchDocument).not.toHaveBeenCalled();
+    expect(result.steps.some((event) => event.summary.includes("Only sec.gov filing URLs can be fetched."))).toBe(true);
+  });
 });

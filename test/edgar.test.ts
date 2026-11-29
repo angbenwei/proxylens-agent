@@ -90,6 +90,19 @@ describe("EDGAR company and filing lookups", () => {
 });
 
 describe("document fetching and search", () => {
+  it("only fetches SEC documents from HTTPS SEC hosts", async () => {
+    const allowedUrl = "https://sec.gov/Archives/edgar/data/123/abc/filing.txt";
+    const fetch = mockFetch({ [allowedUrl]: "SEC filing text" });
+    const edgar = createEdgar({ userAgent: "test", fetch, minIntervalMs: 0 });
+
+    await expect(edgar.fetchDocument(allowedUrl)).resolves.toMatchObject({ pages: 1 });
+    await expect(edgar.fetchDocument("http://www.sec.gov/Archives/edgar/data/123/abc/filing.txt"))
+      .rejects.toThrow("Only sec.gov filing URLs can be fetched.");
+    await expect(edgar.fetchDocument("https://example.com/filing.txt"))
+      .rejects.toThrow("Only sec.gov filing URLs can be fetched.");
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
   it("strips hidden markup, keeps table text, decodes entities, and splits pages", async () => {
     const url = "https://www.sec.gov/Archives/edgar/data/123/000000012326000002/proxy.htm";
     const html = `
