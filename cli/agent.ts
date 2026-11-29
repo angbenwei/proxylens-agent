@@ -85,7 +85,7 @@ async function main(): Promise<void> {
     console.log(`${outcome.seedId}: ${outcome.outcome} — ${outcome.note}`);
   }
   console.log(`\nSummary: ${result.summary}`);
-  console.log(`Usage: ${result.usage.toolCalls} tool calls, ${result.usage.seconds.toFixed(1)}s (${result.provider})`);
+  console.log(`Usage: ${result.usage.toolCalls} tool calls, ${result.usage.findingAttempts} finding attempts, ${result.usage.seconds.toFixed(1)}s (${result.provider})`);
   const tracePath = await saveTrace(options.ticker, result);
   console.log(`Trace: ${tracePath}`);
 }

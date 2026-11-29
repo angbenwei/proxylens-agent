@@ -104,6 +104,7 @@ describe("runAgent", () => {
     expect(result.findings).toHaveLength(1);
     expect(result.findings[0]).toMatchObject({ id: "f1", seedId: "s2", verified: true, severity: "high" });
     expect(result.edges).toEqual([{ findingId: "f1", from: "Tesla", to: "xAI Holdings", type: "investment" }]);
+    expect(result.usage).toMatchObject({ toolCalls: 3, findingAttempts: 4 });
     expect(result.outcomes).toEqual([
       { seedId: "s1", outcome: "nothing_found", note: "No finding was recorded for this seed. (downgraded: no verified finding)" },
       { seedId: "s2", outcome: "confirmed", note: "Verified evidence supports the flag." },
@@ -141,6 +142,123 @@ describe("runAgent", () => {
     expect(toolChoice.slice(0, 3)).toEqual(["auto", "auto", "auto"]);
     expect(toolChoice[3]).toEqual({ name: "finish" });
     expect(result.summary).toBe("Finished at the budget.");
+  });
+
+  it("forces finish after a turn with multiple calls exhausts the research budget", async () => {
+    const { edgar } = fakeEdgar();
+    const toolChoice: Array<unknown> = [];
+    let turn = 0;
+    const llm: Llm = {
+      name: "per-turn-budget-test",
+      async next(req) {
+        toolChoice.push(req.toolChoice);
+        if (turn++ === 0) {
+          return {
+            toolCalls: [
+              toolCall("lookup-1", "lookupCompany", { ticker: "TSLA" }),
+              toolCall("lookup-2", "lookupCompany", { ticker: "TSLA" }),
+              toolCall("search-3", "fullTextSearch", { query: "xAI", cik: "1318605" })
+            ]
+          };
+        }
+        expect(resultMessages(req.messages)[2]).toEqual({ error: "Budget exhausted" });
+        return {
+          toolCalls: [toolCall("finish", "finish", {
+            summary: "The model completed the outcomes after the budget turn.",
+            outcomes: fixtureSeeds.map((seed) => ({
+              seedId: seed.id,
+              outcome: "nothing_found",
+              note: `Model outcome for ${seed.id}.`
+            }))
+          })]
+        };
+      }
+    };
+    const result = await runAgent({
+      ticker: "TSLA",
+      seeds: fixtureSeeds,
+      llm,
+      edgar,
+      budget: { toolCalls: 2, seconds: 30 }
+    });
+
+    expect(toolChoice).toEqual(["auto", { name: "finish" }]);
+    expect(result.usage).toMatchObject({ toolCalls: 2, findingAttempts: 0 });
+    expect(result.summary).toBe("The model completed the outcomes after the budget turn.");
+    expect(result.outcomes.map((outcome) => outcome.note)).toEqual([
+      "Model outcome for s1.",
+      "Model outcome for s2.",
+      "Model outcome for s3."
+    ]);
+  });
+
+  it("runs recordFinding after research budget exhaustion and caps finding attempts", async () => {
+    const { edgar } = fakeEdgar();
+    const docId = "000000001/xai.htm";
+    const toolChoice: Array<unknown> = [];
+    let turn = 0;
+    const llm: Llm = {
+      name: "finding-budget-test",
+      async next(req) {
+        toolChoice.push(req.toolChoice);
+        if (turn++ === 0) {
+          return {
+            toolCalls: [toolCall("fetch", "fetchDocument", {
+              url: "https://www.sec.gov/Archives/edgar/data/1318605/000000001/xai.htm"
+            })]
+          };
+        }
+        if (turn === 2) {
+          return {
+            toolCalls: [
+              toolCall("bad-quote", "recordFinding", {
+                seedId: "s2", docId, quote: "This fabricated sentence is nowhere in the filing.",
+                claim: "fabricated", title: "Bad quote", severity: "low"
+              }),
+              toolCall("seed-quote", "recordFinding", {
+                seedId: "s2", docId, quote: fixtureSeeds[1]!.flag,
+                claim: "seed text", title: "Seed quote", severity: "low"
+              }),
+              toolCall("valid-quote", "recordFinding", {
+                seedId: "s2", docId, quote: xaiText,
+                claim: "Verified filing evidence.", title: "xAI investment", severity: "high"
+              }),
+              toolCall("over-limit", "recordFinding", {
+                seedId: "s2", docId, quote: xaiText,
+                claim: "Another finding.", title: "Over limit", severity: "high"
+              })
+            ]
+          };
+        }
+        expect(resultMessages(req.messages)[4]).toEqual({
+          ok: false,
+          reason: "Finding limit reached; call finish."
+        });
+        return {
+          toolCalls: [toolCall("finish", "finish", {
+            summary: "Finished after recording the verified finding.",
+            outcomes: [{ seedId: "s2", outcome: "confirmed", note: "Model outcome preserved." }]
+          })]
+        };
+      }
+    };
+    const result = await runAgent({
+      ticker: "TSLA",
+      seeds: fixtureSeeds,
+      llm,
+      edgar,
+      budget: { toolCalls: 1, seconds: 30 }
+    });
+
+    expect(toolChoice).toEqual(["auto", { name: "finish" }, { name: "finish" }]);
+    expect(result.usage).toMatchObject({ toolCalls: 1, findingAttempts: 3 });
+    expect(result.findings).toHaveLength(1);
+    expect(result.steps.filter((event) => event.type === "rejected")).toHaveLength(3);
+    expect(result.steps.some((event) => event.type === "rejected" && event.summary.includes("Finding limit reached"))).toBe(true);
+    expect(result.summary).toBe("Finished after recording the verified finding.");
+    expect(result.outcomes.find((outcome) => outcome.seedId === "s2")).toEqual({
+      seedId: "s2", outcome: "confirmed", note: "Model outcome preserved."
+    });
   });
 
   it("returns a stopped result when the LLM misses the deadline", async () => {

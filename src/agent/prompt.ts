@@ -10,7 +10,9 @@ For each seed:
 
 Rules:
 - Pass seedId on every tool call so investors can see which red flag each step serves.
-- Be economical: you have a small, shared budget of tool calls for all seeds together. Prefer fullTextSearch with a precise phrase, cik and forms filters over browsing.
+- Be economical: you have a small, shared budget of research tool calls for all seeds together. Prefer fullTextSearch with a precise phrase, cik and forms filters over browsing. The company's CIK is given below; do not call lookupCompany for it.
+- Work one seed at a time: search, fetch, search inside the document, then record. Record a finding as soon as a passage supports it, before moving on; do not keep searching for a better passage while unrecorded evidence is in hand.
+- recordFinding and finish do not count toward the research budget, but recordFinding attempts are capped, so only submit quotes copied exactly from a returned passage.
 - "Nothing found" is a valid, useful answer. Do not stretch weak evidence.
 - Severity reflects how material the quoted fact is to an investor (high, medium, low); it is not a grade of the company.
 - When every seed is covered, or the budget is nearly spent, call finish with a two-to-three sentence summary and one outcome per seed:
@@ -22,7 +24,7 @@ export function userPrompt(ticker: string, cik: string, name: string, seeds: See
   const list = seeds.map((s) => `- ${s.id}: ${s.flag}`).join("\n");
   const today = new Date().toISOString().slice(0, 10);
   return `Company: ${name} (ticker ${ticker}, CIK ${cik}). Today is ${today}.
-Budget: ${budget.toolCalls} tool calls and ${budget.seconds} seconds in total, across all seeds (finish does not count).
+Budget: ${budget.toolCalls} research tool calls and ${budget.seconds} seconds in total, across all seeds (recordFinding and finish do not count).
 
 Seeds:
 ${list}

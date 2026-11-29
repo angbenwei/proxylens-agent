@@ -53,5 +53,5 @@ export type Result = {
   findings: Finding[];
   edges: Edge[];
   summary: string;
-  usage: { toolCalls: number; seconds: number };
+  usage: { toolCalls: number; findingAttempts: number; seconds: number };
 };
