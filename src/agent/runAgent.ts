@@ -160,7 +160,7 @@ export async function runAgent(options: RunAgentOptions): Promise<Result> {
   }];
   let noToolNudges = 0;
   let forcedFinishTurnsWithoutFinish = 0;
-  let forceFinishNextTurn = false;
+  let restrictedTurnNeedsFinish = false;
 
   for (let turn = 0; turn < 100; turn++) {
     const remainingMs = deadline - clock();
@@ -169,12 +169,19 @@ export async function runAgent(options: RunAgentOptions): Promise<Result> {
       summary = `Stopped early: ${stoppedReason}.`;
       return finish();
     }
-    const forceFinish = forceFinishNextTurn || toolCallsUsed >= budget.toolCalls || remainingMs < forcedFinishThresholdMs;
-    forceFinishNextTurn = false;
+    const forceFinish = remainingMs < forcedFinishThresholdMs
+      || findingAttempts >= findingAttemptLimit
+      || restrictedTurnNeedsFinish;
+    const restrictedFindingTurn = !forceFinish && toolCallsUsed >= budget.toolCalls;
     if (forceFinish) {
       messages.push({
         role: "user",
         content: "Budget nearly spent: call finish now with outcomes for every seed."
+      });
+    } else if (restrictedFindingTurn) {
+      messages.push({
+        role: "user",
+        content: "The research-call budget is exhausted. You may record findings using only passages already returned, then call finish with outcomes for every seed."
       });
     }
     const controller = new AbortController();
@@ -193,8 +200,10 @@ export async function runAgent(options: RunAgentOptions): Promise<Result> {
         options.llm.next({
           system: SYSTEM_PROMPT,
           messages,
-          tools: TOOL_DEFS,
-          toolChoice: forceFinish ? { name: "finish" } : "auto",
+          tools: restrictedFindingTurn
+            ? TOOL_DEFS.filter((tool) => tool.name === "recordFinding" || tool.name === "finish")
+            : TOOL_DEFS,
+          toolChoice: forceFinish ? { name: "finish" } : restrictedFindingTurn ? "any" : "auto",
           signal: controller.signal
         }),
         timeout
@@ -248,7 +257,7 @@ export async function runAgent(options: RunAgentOptions): Promise<Result> {
 
     const toolResults: Array<{ id: string; name: string; content: string; isError?: boolean }> = [];
     let finished = false;
-    let budgetHitThisTurn = false;
+    let recordFindingCalledThisTurn = false;
     let deadlineExceeded = false;
     for (const call of toolCalls) {
       if (call.name === "finish") {
@@ -258,6 +267,7 @@ export async function runAgent(options: RunAgentOptions): Promise<Result> {
         finished = true;
         break;
       }
+      if (call.name === "recordFinding") recordFindingCalledThisTurn = true;
       const seedId = typeof call.input.seedId === "string" ? call.input.seedId : undefined;
       if (call.name === "recordFinding" && findingAttempts >= findingAttemptLimit) {
         const reason = "Finding limit reached; call finish.";
@@ -286,7 +296,6 @@ export async function runAgent(options: RunAgentOptions): Promise<Result> {
           tool: call.name,
           summary: "Budget exhausted; this tool call was not executed."
         });
-        budgetHitThisTurn = true;
         continue;
       }
       emit({
@@ -364,7 +373,7 @@ export async function runAgent(options: RunAgentOptions): Promise<Result> {
     } else {
       forcedFinishTurnsWithoutFinish = 0;
     }
-    if (budgetHitThisTurn) forceFinishNextTurn = true;
+    if (restrictedFindingTurn) restrictedTurnNeedsFinish = !recordFindingCalledThisTurn;
     if (forcedFinishTurnsWithoutFinish >= 2) {
       stoppedReason = "tool-call budget exhausted";
       summary = `Stopped early: ${stoppedReason}.`;

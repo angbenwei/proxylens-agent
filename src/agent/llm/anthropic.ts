@@ -59,7 +59,9 @@ export function createAnthropicLlm(options: {
         })),
         tool_choice: req.toolChoice === "auto" || !req.toolChoice
           ? { type: "auto" }
-          : { type: "tool", name: req.toolChoice.name },
+          : req.toolChoice === "any"
+            ? { type: "any" }
+            : { type: "tool", name: req.toolChoice.name },
         messages: mapMessages(req.messages)
       };
       let response: Response | undefined;

@@ -29,7 +29,7 @@ export interface Llm {
     system: string;
     messages: Msg[];
     tools: ToolDef[];
-    toolChoice?: "auto" | { name: string };
+    toolChoice?: "auto" | "any" | { name: string };
     signal?: AbortSignal;
   }): Promise<{ text?: string; reasoning?: string; toolCalls: ToolCall[] }>;
 }

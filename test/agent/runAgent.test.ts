@@ -117,7 +117,7 @@ describe("runAgent", () => {
     expect(requests).toHaveLength(8);
   });
 
-  it("forces finish when the tool-call budget is exhausted", async () => {
+  it("forces finish if a restricted evidence turn does not record a finding", async () => {
     const { edgar } = fakeEdgar();
     const toolChoice: Array<unknown> = [];
     let calls = 0;
@@ -140,18 +140,19 @@ describe("runAgent", () => {
 
     expect(result.usage.toolCalls).toBe(3);
     expect(toolChoice.slice(0, 3)).toEqual(["auto", "auto", "auto"]);
-    expect(toolChoice[3]).toEqual({ name: "finish" });
+    expect(toolChoice[3]).toBe("any");
+    expect(toolChoice[4]).toEqual({ name: "finish" });
     expect(result.summary).toBe("Finished at the budget.");
   });
 
-  it("forces finish after a turn with multiple calls exhausts the research budget", async () => {
+  it("offers an evidence turn after a response hits the research budget", async () => {
     const { edgar } = fakeEdgar();
-    const toolChoice: Array<unknown> = [];
+    const requests: Parameters<Llm["next"]>[0][] = [];
     let turn = 0;
     const llm: Llm = {
       name: "per-turn-budget-test",
       async next(req) {
-        toolChoice.push(req.toolChoice);
+        requests.push(req);
         if (turn++ === 0) {
           return {
             toolCalls: [
@@ -162,6 +163,8 @@ describe("runAgent", () => {
           };
         }
         expect(resultMessages(req.messages)[2]).toEqual({ error: "Budget exhausted" });
+        expect(req.toolChoice).toBe("any");
+        expect(req.tools.map((tool) => tool.name)).toEqual(["recordFinding", "finish"]);
         return {
           toolCalls: [toolCall("finish", "finish", {
             summary: "The model completed the outcomes after the budget turn.",
@@ -182,7 +185,7 @@ describe("runAgent", () => {
       budget: { toolCalls: 2, seconds: 30 }
     });
 
-    expect(toolChoice).toEqual(["auto", { name: "finish" }]);
+    expect(requests.map((req) => req.toolChoice)).toEqual(["auto", "any"]);
     expect(result.usage).toMatchObject({ toolCalls: 2, findingAttempts: 0 });
     expect(result.summary).toBe("The model completed the outcomes after the budget turn.");
     expect(result.outcomes.map((outcome) => outcome.note)).toEqual([
@@ -250,7 +253,7 @@ describe("runAgent", () => {
       budget: { toolCalls: 1, seconds: 30 }
     });
 
-    expect(toolChoice).toEqual(["auto", { name: "finish" }, { name: "finish" }]);
+    expect(toolChoice).toEqual(["auto", "any", { name: "finish" }]);
     expect(result.usage).toMatchObject({ toolCalls: 1, findingAttempts: 3 });
     expect(result.findings).toHaveLength(1);
     expect(result.steps.filter((event) => event.type === "rejected")).toHaveLength(3);
@@ -258,6 +261,80 @@ describe("runAgent", () => {
     expect(result.summary).toBe("Finished after recording the verified finding.");
     expect(result.outcomes.find((outcome) => outcome.seedId === "s2")).toEqual({
       seedId: "s2", outcome: "confirmed", note: "Model outcome preserved."
+    });
+  });
+
+  it("records evidence returned by the twelfth research call before finishing", async () => {
+    const { edgar } = fakeEdgar();
+    const requests: Parameters<Llm["next"]>[0][] = [];
+    let turn = 0;
+    const docId = "000000001/xai.htm";
+    const llm: Llm = {
+      name: "post-budget-evidence-test",
+      async next(req) {
+        requests.push(req);
+        turn++;
+        if (turn <= 10) {
+          return { toolCalls: [toolCall(`lookup-${turn}`, "lookupCompany", { ticker: "TSLA" })] };
+        }
+        if (turn === 11) {
+          return {
+            toolCalls: [toolCall("fetch", "fetchDocument", {
+              url: "https://www.sec.gov/Archives/edgar/data/1318605/000000001/xai.htm"
+            })]
+          };
+        }
+        if (turn === 12) {
+          return { toolCalls: [toolCall("search", "searchDocument", { docId, query: "xAI investment" })] };
+        }
+        if (turn === 13) {
+          expect(req.toolChoice).toBe("any");
+          expect(req.tools.map((tool) => tool.name)).toEqual(["recordFinding", "finish"]);
+          expect(req.messages.some((message) =>
+            message.role === "tool_results" &&
+            message.results.some((result) => result.content.includes(xaiText))
+          )).toBe(true);
+          return {
+            toolCalls: [toolCall("record", "recordFinding", {
+              seedId: "s2",
+              docId,
+              quote: xaiText,
+              claim: "The proxy confirms the xAI investment.",
+              title: "xAI investment",
+              severity: "high"
+            })]
+          };
+        }
+        expect(req.toolChoice).toBe("any");
+        expect(req.tools.map((tool) => tool.name)).toEqual(["recordFinding", "finish"]);
+        return {
+          toolCalls: [toolCall("finish", "finish", {
+            summary: "The model recorded evidence after the research budget and finished.",
+            outcomes: fixtureSeeds.map((seed) => ({
+              seedId: seed.id,
+              outcome: seed.id === "s2" ? "confirmed" : "nothing_found",
+              note: `Model outcome for ${seed.id}.`
+            }))
+          })]
+        };
+      }
+    };
+    const result = await runAgent({
+      ticker: "TSLA",
+      seeds: fixtureSeeds,
+      llm,
+      edgar,
+      budget: { toolCalls: 12, seconds: 60 }
+    });
+
+    expect(result.usage).toMatchObject({ toolCalls: 12, findingAttempts: 1 });
+    expect(requests[12]?.tools.map((tool) => tool.name)).toEqual(["recordFinding", "finish"]);
+    expect(result.findings).toHaveLength(1);
+    expect(result.findings[0]).toMatchObject({ seedId: "s2", verified: true, quote: xaiText });
+    expect(result.summary).toBe("The model recorded evidence after the research budget and finished.");
+    expect(result.outcomes.find((outcome) => outcome.seedId === "s2")).toMatchObject({
+      outcome: "confirmed",
+      note: "Model outcome for s2."
     });
   });
 

@@ -94,6 +94,19 @@ describe("LLM provider adapters", () => {
     expect(result.toolCalls[0]?.input.__parseError).toContain("valid JSON");
   });
 
+  it("maps any tool choice for Anthropic", async () => {
+    let init: RequestInit | undefined;
+    const fetch = vi.fn(async (_input: RequestInfo | URL, options?: RequestInit) => {
+      init = options;
+      return new Response(JSON.stringify({ content: [] }));
+    }) as typeof globalThis.fetch;
+    const llm = createAnthropicLlm({ apiKey: "test-key", fetch });
+    await llm.next({ ...request, toolChoice: "any" });
+    const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+
+    expect(body.tool_choice).toEqual({ type: "any" });
+  });
+
   it("retries forced tool_choice with auto when the provider rejects it", async () => {
     const requests: RequestInit[] = [];
     const fetch = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
@@ -110,12 +123,12 @@ describe("LLM provider adapters", () => {
       extraBody: { thinking: { type: "disabled" } },
       fetch
     });
-    const result = await llm.next(request);
+    const result = await llm.next({ ...request, toolChoice: "any" });
     const first = JSON.parse(String(requests[0]?.body)) as Record<string, unknown>;
     const second = JSON.parse(String(requests[1]?.body)) as Record<string, unknown>;
 
     expect(requests).toHaveLength(2);
-    expect(first.tool_choice).toEqual({ type: "function", function: { name: "finish" } });
+    expect(first.tool_choice).toBe("required");
     expect(second.tool_choice).toBe("auto");
     expect(second.thinking).toEqual({ type: "disabled" });
     expect(result.text).toBe("done");

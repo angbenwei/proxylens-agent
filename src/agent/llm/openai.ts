@@ -53,10 +53,12 @@ export function createOpenAiLlm(options: {
           }
         })),
       };
-      const forcedTool = req.toolChoice !== undefined && typeof req.toolChoice === "object";
-      const requestedChoice = forcedTool
-        ? { type: "function", function: { name: (req.toolChoice as { name: string }).name } }
-        : "auto";
+      const forcedTool = req.toolChoice !== undefined && req.toolChoice !== "auto";
+      const requestedChoice = req.toolChoice === "any"
+        ? "required"
+        : typeof req.toolChoice === "object"
+          ? { type: "function", function: { name: req.toolChoice.name } }
+          : "auto";
       const makeBody = (toolChoice: unknown): Record<string, unknown> => ({
         ...baseBody,
         ...options.extraBody,
