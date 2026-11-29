@@ -59,6 +59,18 @@ export async function runAgent(options: RunAgentOptions): Promise<Result> {
   let stoppedReason: string | undefined;
   let lastEventTime = -1;
 
+  const runWithDeadline = <T>(operation: () => Promise<T>): Promise<T> => {
+    const remainingMs = deadline - clock();
+    if (remainingMs <= 0) return Promise.reject(new Error("deadline exceeded"));
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(() => reject(new Error("deadline exceeded")), remainingMs);
+    });
+    return Promise.race([Promise.resolve().then(operation), timeout]).finally(() => {
+      if (timer) clearTimeout(timer);
+    });
+  };
+
   const elapsedMs = (): number => Math.max(0, clock() - t0);
   const emit = (event: Omit<StepEvent, "t">): void => {
     lastEventTime = Math.max(elapsedMs(), lastEventTime + 1);
@@ -120,7 +132,7 @@ export async function runAgent(options: RunAgentOptions): Promise<Result> {
 
   let company: { cik: string; name: string };
   try {
-    company = await options.edgar.lookupCompany(options.ticker);
+    company = await runWithDeadline(() => options.edgar.lookupCompany(options.ticker));
   } catch (error) {
     stoppedReason = error instanceof Error ? error.message : String(error);
     summary = `Stopped early: ${stoppedReason}.`;
@@ -212,6 +224,7 @@ export async function runAgent(options: RunAgentOptions): Promise<Result> {
 
     const toolResults: Array<{ id: string; name: string; content: string; isError?: boolean }> = [];
     let finished = false;
+    let deadlineExceeded = false;
     for (const call of toolCalls) {
       if (call.name === "finish") {
         const input = call.input;
@@ -243,13 +256,18 @@ export async function runAgent(options: RunAgentOptions): Promise<Result> {
       let isError = false;
       let eventType: "finding" | "rejected" | undefined;
       try {
-        const execution = await executeTool(context, call);
+        const execution = await runWithDeadline(() => executeTool(context, call));
         value = execution.value;
         isError = execution.isError ?? false;
         eventType = execution.eventType;
       } catch (error) {
         value = { error: error instanceof Error ? error.message : String(error) };
         isError = true;
+        if (error instanceof Error && error.message === "deadline exceeded") {
+          stoppedReason = "deadline exceeded";
+          summary = `Stopped early: ${stoppedReason}.`;
+          deadlineExceeded = true;
+        }
       }
       toolCallsUsed++;
       toolResults.push({
@@ -291,9 +309,11 @@ export async function runAgent(options: RunAgentOptions): Promise<Result> {
           )
         });
       }
+      if (deadlineExceeded) break;
     }
 
     if (toolResults.length) messages.push({ role: "tool_results", results: toolResults });
+    if (deadlineExceeded) return finish();
     if (finished) return finish();
     if (forcedFinishAttempts >= 2 && toolCallsUsed >= budget.toolCalls) {
       stoppedReason = "tool-call budget exhausted";

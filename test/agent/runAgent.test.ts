@@ -164,6 +164,51 @@ describe("runAgent", () => {
     expect(result.outcomes).toHaveLength(fixtureSeeds.length);
   });
 
+  it("applies the run deadline to the initial company lookup", async () => {
+    const { edgar } = fakeEdgar();
+    const lookupCompany = vi.spyOn(edgar, "lookupCompany").mockImplementation(() => new Promise(() => {}));
+    const llm: Llm = {
+      name: "lookup-deadline-test",
+      async next() {
+        return { toolCalls: [] };
+      }
+    };
+
+    const result = await runAgent({
+      ticker: "TSLA",
+      seeds: fixtureSeeds,
+      llm,
+      edgar,
+      budget: { toolCalls: 12, seconds: 0.05 }
+    });
+
+    expect(lookupCompany).toHaveBeenCalledTimes(1);
+    expect(result.summary).toBe("Stopped early: deadline exceeded.");
+  });
+
+  it("applies the run deadline to SEC tool execution", async () => {
+    const { edgar } = fakeEdgar();
+    const listFilings = vi.spyOn(edgar, "listFilings").mockImplementation(() => new Promise(() => {}));
+    const llm: Llm = {
+      name: "tool-deadline-test",
+      async next() {
+        return { toolCalls: [toolCall("slow", "listFilings", { cik: "1318605" })] };
+      }
+    };
+
+    const result = await runAgent({
+      ticker: "TSLA",
+      seeds: fixtureSeeds,
+      llm,
+      edgar,
+      budget: { toolCalls: 12, seconds: 0.05 }
+    });
+
+    expect(listFilings).toHaveBeenCalledTimes(1);
+    expect(result.summary).toBe("Stopped early: deadline exceeded.");
+    expect(result.usage.toolCalls).toBe(1);
+  });
+
   it("downgrades confirmed outcomes without a verified finding", async () => {
     const { edgar } = fakeEdgar();
     const llm: Llm = {
