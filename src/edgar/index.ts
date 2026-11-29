@@ -55,6 +55,7 @@ const CJK_CHAR_CLASS = String.raw`[\p{Script=Han}\p{Script=Hiragana}\p{Script=Ka
 export function normalize(value: string): string {
   return value
     .normalize("NFKC")
+    .replace(/[\u200b-\u200d\u2060\ufeff]/g, "")
     .replace(/[‘’‚‛′]/g, "'")
     .replace(/[“”„‟″]/g, '"')
     .replace(/[‐‑‒–—―−]/g, "-")
@@ -96,7 +97,7 @@ function decodeEntities(value: string): string {
 }
 
 function htmlToText(source: string): string {
-  let value = source;
+  let value = source.replace(/[\u200b-\u200d\u2060\ufeff]/g, "");
   value = value.replace(/<(script|style|head)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, " ");
   value = value.replace(/<ix:header\b[^>]*>[\s\S]*?<\/ix:header\s*>/gi, " ");
   value = value.replace(/<([a-z][\w:-]*)\b(?=[^>]*\bstyle\s*=\s*(?:"[^"]*display\s*:\s*none[^"]*"|'[^']*display\s*:\s*none[^']*'|[^\s>]*display\s*:\s*none))[^>]*>[\s\S]*?<\/\1\s*>/gi, " ");

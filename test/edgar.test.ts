@@ -177,6 +177,10 @@ describe("full text search", () => {
 });
 
 describe("quote verification", () => {
+  it("ignores zero-width characters during quote normalization", () => {
+    expect(normalize("a\u200bb\u200cc\u200dd\u2060e\ufefff")).toBe("abcdef");
+  });
+
   it("normalizes punctuation, nbsp, and whitespace before matching", async () => {
     const url = "https://www.sec.gov/Archives/edgar/data/123/abc/quotes.txt";
     const text = "The board’s “careful” review—was completed after the meeting.";
