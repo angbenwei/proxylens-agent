@@ -115,6 +115,8 @@ function htmlToText(source: string): string {
   value = value.replace(/<([a-z][\w:-]*)\b(?=[^>]*\bstyle\s*=\s*(?:"[^"]*display\s*:\s*none[^"]*"|'[^']*display\s*:\s*none[^']*'|[^\s>]*display\s*:\s*none))[^>]*>[\s\S]*?<\/\1\s*>/gi, " ");
   value = value.replace(/<([a-z][\w:-]*)\b(?=[^>]*\bstyle\s*=\s*(?:"[^"]*display\s*:\s*none[^"]*"|'[^']*display\s*:\s*none[^']*'|[^\s>]*display\s*:\s*none))[^>]*\/?>/gi, " ");
   value = value.replace(/<!--[\s\S]*?-->/g, " ");
+  value = value.replace(/<\?xml\b[\s\S]*?\?>/gi, " ");
+  value = value.replace(/<![^>]*>/g, " ");
   value = value.replace(/<([a-z][\w:-]*)\b([^>]*)>/gi, (tag, name: string, attributes: string) => {
     const style = attributes.match(/\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
     const styleText = style?.[1] ?? style?.[2] ?? style?.[3] ?? "";

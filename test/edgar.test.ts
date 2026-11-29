@@ -106,6 +106,9 @@ describe("document fetching and search", () => {
   it("strips hidden markup, keeps table text, decodes entities, and splits pages", async () => {
     const url = "https://www.sec.gov/Archives/edgar/data/123/000000012326000002/proxy.htm";
     const html = `
+      <!DOCTYPE html>
+      <?xml version="1.0" encoding="UTF-8"?>
+      <!CUSTOM declaration>
       <html><head>head noise</head><body>
       <script>script noise</script><style>.x { color: red }</style>
       <ix:header><ix:hidden>ix noise</ix:hidden></ix:header>
@@ -132,6 +135,7 @@ describe("document fetching and search", () => {
     expect(text).toContain("PricewaterhouseCoopers");
     expect(text).toContain("$2.0 billion");
     expect(text).toContain("$2.0 1 and index X 2");
+    expect(text).not.toMatch(/DOCTYPE|xml version|CUSTOM declaration/i);
     expect(text).toContain("Second page");
     expect(text).not.toMatch(/noise|hidden display content/);
   });
