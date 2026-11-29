@@ -1,0 +1,19 @@
+{
+  "name": "proxylens-agent",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "fetch": "tsx cli/fetch.ts",
+    "agent": "tsx cli/agent.ts",
+    "replay": "tsx cli/replay.ts",
+    "check:portable": "node scripts/check-portable.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0",
+    "vitest": "^2.1.0"
+  }
+}
