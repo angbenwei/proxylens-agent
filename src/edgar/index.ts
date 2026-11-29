@@ -122,13 +122,15 @@ function htmlToText(source: string): string {
     if (name.toLowerCase() === "hr" || pageBreak) return "\f";
     if (/^(td|th)$/i.test(name)) return " ";
     if (/^(p|div|br|tr|li|h[1-6]|table)$/i.test(name)) return "\n";
-    if (/^(span|b|strong|i|em|u|a|font|sup|sub|small|ix:[\w-]+)$/i.test(name)) return "";
+    if (/^(sup|sub)$/i.test(name)) return " ";
+    if (/^(span|b|strong|i|em|u|a|font|small|ix:[\w-]+)$/i.test(name)) return "";
     return " ";
   });
   value = value.replace(/<\/([a-z][\w:-]*)\s*>/gi, (tag, name: string) => {
     if (/^(p|div|br|tr|li|h[1-6]|table)$/i.test(name)) return "\n";
     if (/^(td|th)$/i.test(name)) return " ";
-    if (/^(span|b|strong|i|em|u|a|font|sup|sub|small|ix:[\w-]+)$/i.test(name)) return "";
+    if (/^(sup|sub)$/i.test(name)) return " ";
+    if (/^(span|b|strong|i|em|u|a|font|small|ix:[\w-]+)$/i.test(name)) return "";
     return " ";
   });
   value = decodeEntities(value);
