@@ -149,7 +149,14 @@ function splitChunks(text: string, page: number, firstId: number): Chunk[] {
         remaining.indexOf("! ", 1_500) + 1,
         remaining.indexOf("? ", 1_500) + 1
       ].filter((index) => index > 0 && index <= hardLimit);
-      cut = nextBoundary.length ? Math.min(...nextBoundary) : 1_500;
+      if (nextBoundary.length) {
+        cut = Math.min(...nextBoundary);
+      } else {
+        const lastWhitespace = remaining.slice(0, 1_500).match(/[\s\S]*\s/u);
+        cut = lastWhitespace && lastWhitespace[0].length > 1
+          ? lastWhitespace[0].length - 1
+          : 1_500;
+      }
     }
     if (cut > hardLimit || cut <= 0) cut = 1_500;
     const chunkText = remaining.slice(0, cut).trim();
@@ -157,6 +164,25 @@ function splitChunks(text: string, page: number, firstId: number): Chunk[] {
     remaining = remaining.slice(cut).trim();
   }
   return chunks;
+}
+
+function estimatePages(text: string): string[] {
+  const pages: string[] = [];
+  let remaining = text.trim();
+  while (remaining.length > 3_000) {
+    const before = remaining.slice(0, 3_000).match(/[\s\S]*\s/u);
+    const afterIndex = remaining.slice(3_000).search(/\s/u);
+    const beforeCut = before ? before[0].length - 1 : -1;
+    const afterCut = afterIndex < 0 ? -1 : 3_000 + afterIndex;
+    let cut: number;
+    if (beforeCut < 0) cut = afterCut < 0 ? 3_000 : afterCut;
+    else if (afterCut < 0 || 3_000 - beforeCut <= afterCut - 3_000) cut = beforeCut;
+    else cut = afterCut;
+    pages.push(remaining.slice(0, cut).trim());
+    remaining = remaining.slice(cut).trim();
+  }
+  if (remaining) pages.push(remaining);
+  return pages;
 }
 
 function tokenize(text: string): string[] {
@@ -253,9 +279,7 @@ export function createEdgar(opts: {
       const text = htmlDocument ? htmlToText(source) : source.trim();
       const pageTexts = text.includes("\f")
         ? text.split("\f").map((pageText) => pageText.trim()).filter(Boolean)
-        : Array.from({ length: Math.max(1, Math.ceil(text.length / 3_000)) }, (_, index) =>
-          text.slice(index * 3_000, (index + 1) * 3_000).trim()
-        ).filter(Boolean);
+        : estimatePages(text);
       let nextId = 0;
       const chunks: Chunk[] = [];
       pageTexts.forEach((pageText, index) => {

@@ -131,6 +131,17 @@ describe("document fetching and search", () => {
     );
   });
 
+  it("keeps estimated pages and fallback chunks on whitespace boundaries", async () => {
+    const url = "https://www.sec.gov/Archives/edgar/data/123/abc/words.txt";
+    const text = Array(1_000).fill("word").join(" ");
+    const edgar = createEdgar({ userAgent: "test", fetch: mockFetch({ [url]: text }), minIntervalMs: 0 });
+    const document = await edgar.fetchDocument(url);
+
+    expect(document.pages).toBe(2);
+    expect(document.chunks.length).toBeGreaterThan(2);
+    expect(document.chunks.every((chunk) => chunk.text.split(/\s+/).every((word) => word === "word"))).toBe(true);
+  });
+
   it("leaves plain-text angle-bracket content untouched", async () => {
     const url = "https://www.sec.gov/Archives/edgar/data/123/abc/plain.txt";
     const text = "A < B and C > D";
