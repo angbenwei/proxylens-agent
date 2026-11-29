@@ -164,6 +164,40 @@ describe("runAgent", () => {
     expect(result.outcomes).toHaveLength(fixtureSeeds.length);
   });
 
+  it("allows research before forcing finish with a short time budget", async () => {
+    const { edgar } = fakeEdgar();
+    const listFilings = vi.spyOn(edgar, "listFilings");
+    const toolChoices: Array<unknown> = [];
+    let turn = 0;
+    const llm: Llm = {
+      name: "short-budget-test",
+      async next(req) {
+        toolChoices.push(req.toolChoice);
+        if (turn++ === 0) {
+          return { toolCalls: [toolCall("filings", "listFilings", { cik: "1318605", limit: 1 })] };
+        }
+        return {
+          toolCalls: [toolCall("finish", "finish", {
+            summary: "Finished after researching.",
+            outcomes: fixtureSeeds.map((seed) => ({ seedId: seed.id, outcome: "nothing_found", note: "No evidence." }))
+          })]
+        };
+      }
+    };
+
+    const result = await runAgent({
+      ticker: "TSLA",
+      seeds: fixtureSeeds,
+      llm,
+      edgar,
+      budget: { toolCalls: 12, seconds: 10 }
+    });
+
+    expect(toolChoices[0]).toBe("auto");
+    expect(listFilings).toHaveBeenCalledTimes(1);
+    expect(result.usage.toolCalls).toBe(1);
+  });
+
   it("applies the run deadline to the initial company lookup", async () => {
     const { edgar } = fakeEdgar();
     const lookupCompany = vi.spyOn(edgar, "lookupCompany").mockImplementation(() => new Promise(() => {}));

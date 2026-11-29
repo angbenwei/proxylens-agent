@@ -33,6 +33,7 @@ export async function runAgent(options: RunAgentOptions): Promise<Result> {
     seconds: Math.max(0, options.budget?.seconds ?? 120)
   };
   const deadline = t0 + budget.seconds * 1_000;
+  const forcedFinishThresholdMs = Math.min(15_000, budget.seconds * 1_000 * 0.15);
   const steps: StepEvent[] = [];
   const findings: ToolEnvironment["findings"] = [];
   const edges: ToolEnvironment["edges"] = [];
@@ -161,7 +162,7 @@ export async function runAgent(options: RunAgentOptions): Promise<Result> {
       summary = `Stopped early: ${stoppedReason}.`;
       return finish();
     }
-    const forceFinish = toolCallsUsed >= budget.toolCalls || remainingMs < 15_000;
+    const forceFinish = toolCallsUsed >= budget.toolCalls || remainingMs < forcedFinishThresholdMs;
     if (forceFinish) {
       messages.push({
         role: "user",
