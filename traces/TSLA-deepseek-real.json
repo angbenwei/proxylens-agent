@@ -1,0 +1,405 @@
+{
+  "label": "real run: deepseek-flash via openai-compatible",
+  "ticker": "TSLA",
+  "startedAt": "2026-11-29T12:59:48.648Z",
+  "provider": "openai-compatible",
+  "seeds": [
+    {
+      "id": "s1",
+      "flag": "Director Ira Ehrenpreis, who chairs Tesla's compensation and governance committees, joined SpaceX's board in February 2026; SpaceX is tied to Tesla's investment in xAI."
+    },
+    {
+      "id": "s2",
+      "flag": "Tesla agreed to invest about $2.0bn in xAI Holdings and sold about $430m of Megapacks to xAI in 2025; the proxy gives little detail on how the investment was evaluated."
+    },
+    {
+      "id": "s3",
+      "flag": "Director JB Straubel is CEO of Redwood Materials, which does business with Tesla."
+    }
+  ],
+  "outcomes": [
+    {
+      "seedId": "s1",
+      "outcome": "context_added",
+      "note": "Proxy confirms Ehrenpreis chairs both Compensation and Nominating/Corporate Governance, and that xAI Holdings became a wholly owned SpaceX subsidiary on Feb 2, 2026, placing the xAI investment inside SpaceX. No document fetched confirmed his SpaceX board seat itself."
+    },
+    {
+      "seedId": "s2",
+      "outcome": "confirmed",
+      "note": "Proxy discloses the Jan 16, 2026 ~$2.00bn Series E commitment to xAI Holdings (converted to SpaceX Class A, completed Mar 12, 2026) and ~$430.1M of 2025 revenue from xAI, primarily Megapacks, plus ~$78.1M through Feb 2026; it describes only a framework agreement, with no valuation or process detail."
+    },
+    {
+      "seedId": "s3",
+      "outcome": "confirmed",
+      "note": "Proxy states Straubel is CEO of Redwood, which has commercial agreements with Tesla: ~$3.3M of 2025 expenses and ~$12.9M recognized from scrap material sales to Redwood."
+    }
+  ],
+  "steps": [
+    {
+      "type": "plan",
+      "summary": "Researching Tesla, Inc. (CIK 1318605) for 3 red flags",
+      "t": 227
+    },
+    {
+      "type": "plan",
+      "seedId": "s1",
+      "summary": "I'll investigate each seed, starting with parallel searches.",
+      "t": 1572
+    },
+    {
+      "type": "tool_call",
+      "seedId": "s1",
+      "tool": "fullTextSearch",
+      "summary": "Searching Tesla, Inc.'s filings for 'Ehrenpreis SpaceX board'.",
+      "t": 1573
+    },
+    {
+      "type": "tool_result",
+      "seedId": "s1",
+      "tool": "fullTextSearch",
+      "summary": "No filings mention 'Ehrenpreis SpaceX board' in that range.",
+      "t": 2684
+    },
+    {
+      "type": "tool_call",
+      "seedId": "s2",
+      "tool": "fullTextSearch",
+      "summary": "Searching Tesla, Inc.'s filings for 'xAI Holdings investment'.",
+      "t": 2685
+    },
+    {
+      "type": "tool_result",
+      "seedId": "s2",
+      "tool": "fullTextSearch",
+      "summary": "No filings mention 'xAI Holdings investment' in that range.",
+      "t": 2927
+    },
+    {
+      "type": "tool_call",
+      "seedId": "s3",
+      "tool": "fullTextSearch",
+      "summary": "Searching Tesla, Inc.'s filings for 'Redwood Materials'.",
+      "t": 2928
+    },
+    {
+      "type": "tool_result",
+      "seedId": "s3",
+      "tool": "fullTextSearch",
+      "summary": "Found 5 filings mentioning 'Redwood Materials'; top hit: Tesla, Inc. DEFA14A filed 2025-10-23.",
+      "t": 3409
+    },
+    {
+      "type": "tool_call",
+      "seedId": "s2",
+      "tool": "fullTextSearch",
+      "summary": "Searching Tesla, Inc.'s 8-K for 'xAI'.",
+      "t": 5073
+    },
+    {
+      "type": "tool_result",
+      "seedId": "s2",
+      "tool": "fullTextSearch",
+      "summary": "Found 2 filings mentioning 'xAI'; top hit: Tesla, Inc. 8-K filed 2026-01-28.",
+      "t": 5570
+    },
+    {
+      "type": "tool_call",
+      "seedId": "s1",
+      "tool": "listFilings",
+      "summary": "Listing Tesla, Inc.'s recent DEF 14A filings.",
+      "t": 5571
+    },
+    {
+      "type": "tool_result",
+      "seedId": "s1",
+      "tool": "listFilings",
+      "summary": "Found 5 filings, latest filed 2026-10-19.",
+      "t": 5690
+    },
+    {
+      "type": "plan",
+      "seedId": "s1",
+      "summary": "The 2026 DEF 14A likely covers all three seeds.",
+      "t": 6929
+    },
+    {
+      "type": "tool_call",
+      "seedId": "s1",
+      "tool": "fetchDocument",
+      "summary": "Opening Tesla, Inc.'s DEF 14A filed 2026-10-19.",
+      "t": 6930
+    },
+    {
+      "type": "tool_result",
+      "seedId": "s1",
+      "tool": "fetchDocument",
+      "summary": "Read 96 pages (254 passages).",
+      "t": 7133
+    },
+    {
+      "type": "tool_call",
+      "seedId": "s1",
+      "tool": "searchDocument",
+      "summary": "Looking inside DEF 14A for 'Ehrenpreis SpaceX board'.",
+      "t": 8600
+    },
+    {
+      "type": "tool_result",
+      "seedId": "s1",
+      "tool": "searchDocument",
+      "summary": "Best match on page 23.",
+      "t": 8615
+    },
+    {
+      "type": "tool_call",
+      "seedId": "s2",
+      "tool": "searchDocument",
+      "summary": "Looking inside DEF 14A for 'xAI Holdings investment'.",
+      "t": 8616
+    },
+    {
+      "type": "tool_result",
+      "seedId": "s2",
+      "tool": "searchDocument",
+      "summary": "Best match on page 76.",
+      "t": 8625
+    },
+    {
+      "type": "tool_call",
+      "seedId": "s3",
+      "tool": "searchDocument",
+      "summary": "Looking inside DEF 14A for 'Redwood Materials Straubel'.",
+      "t": 8626
+    },
+    {
+      "type": "tool_result",
+      "seedId": "s3",
+      "tool": "searchDocument",
+      "summary": "Best match on page 28.",
+      "t": 8635
+    },
+    {
+      "type": "plan",
+      "seedId": "s3",
+      "summary": "I have evidence for s2 and s3.",
+      "t": 11305
+    },
+    {
+      "type": "tool_call",
+      "seedId": "s3",
+      "tool": "recordFinding",
+      "summary": "Checking proposed evidence for seed s3.",
+      "t": 11306
+    },
+    {
+      "type": "finding",
+      "seedId": "s3",
+      "tool": "recordFinding",
+      "summary": "Verified evidence on page 77 of Tesla, Inc.'s DEF 14A: Director Straubel's Redwood Materials is a Tesla counterparty.",
+      "t": 11354
+    },
+    {
+      "type": "tool_call",
+      "seedId": "s2",
+      "tool": "recordFinding",
+      "summary": "Checking proposed evidence for seed s2.",
+      "t": 11355
+    },
+    {
+      "type": "finding",
+      "seedId": "s2",
+      "tool": "recordFinding",
+      "summary": "Verified evidence on page 76 of Tesla, Inc.'s DEF 14A: $2.0bn xAI Holdings investment disclosed as related-person transaction.",
+      "t": 11397
+    },
+    {
+      "type": "tool_call",
+      "seedId": "s2",
+      "tool": "searchDocument",
+      "summary": "Looking inside DEF 14A for 'xAI Megapack revenue sale'.",
+      "t": 13319
+    },
+    {
+      "type": "tool_result",
+      "seedId": "s2",
+      "tool": "searchDocument",
+      "summary": "Best match on page 77.",
+      "t": 13327
+    },
+    {
+      "type": "tool_call",
+      "seedId": "s1",
+      "tool": "fullTextSearch",
+      "summary": "Searching all EDGAR 8-K for '\"Ira Ehrenpreis\"'.",
+      "t": 13328
+    },
+    {
+      "type": "tool_result",
+      "seedId": "s1",
+      "tool": "fullTextSearch",
+      "summary": "fullTextSearch failed: SEC request failed (500) for https://efts.sec.gov/LATEST/search-index?q=%22%22Ira+Ehrenpreis%22%22&forms=8-K&dateRange=custom&startdt=2026-02-01&enddt=2026-11-29.",
+      "t": 14640
+    },
+    {
+      "type": "tool_call",
+      "seedId": "s2",
+      "tool": "recordFinding",
+      "summary": "Checking proposed evidence for seed s2.",
+      "t": 16837
+    },
+    {
+      "type": "finding",
+      "seedId": "s2",
+      "tool": "recordFinding",
+      "summary": "Verified evidence on page 76 of Tesla, Inc.'s DEF 14A: ~$430.1M of 2025 revenue from xAI, primarily Megapack sales.",
+      "t": 16887
+    },
+    {
+      "type": "tool_call",
+      "seedId": "s1",
+      "tool": "fullTextSearch",
+      "summary": "Searching all EDGAR 8-K for '\"Ira Ehrenpreis\" SpaceX'.",
+      "t": 16888
+    },
+    {
+      "type": "tool_result",
+      "seedId": "s1",
+      "tool": "fullTextSearch",
+      "summary": "No filings mention '\"Ira Ehrenpreis\" SpaceX' in that range.",
+      "t": 17514
+    },
+    {
+      "type": "tool_call",
+      "seedId": "s1",
+      "tool": "recordFinding",
+      "summary": "Checking proposed evidence for seed s1.",
+      "t": 19971
+    },
+    {
+      "type": "finding",
+      "seedId": "s1",
+      "tool": "recordFinding",
+      "summary": "Verified evidence on page 23 of Tesla, Inc.'s DEF 14A: Ehrenpreis chairs both Compensation and Governance committees.",
+      "t": 20021
+    },
+    {
+      "type": "seed_done",
+      "seedId": "s1",
+      "summary": "Red flag s1: context_added — 1 verified finding",
+      "t": 23083
+    },
+    {
+      "type": "seed_done",
+      "seedId": "s2",
+      "summary": "Red flag s2: confirmed — 2 verified findings",
+      "t": 23084
+    },
+    {
+      "type": "seed_done",
+      "seedId": "s3",
+      "summary": "Red flag s3: confirmed — 1 verified finding",
+      "t": 23085
+    },
+    {
+      "type": "done",
+      "summary": "Finished in 23s using 12 of 12 tool calls; 4 verified findings",
+      "t": 23086
+    }
+  ],
+  "findings": [
+    {
+      "id": "f1",
+      "seedId": "s3",
+      "docId": "000110465926116700/tm267596-1_def14a.htm",
+      "quote": "JB Straubel is the Chief Executive Officer of Redwood. Redwood is party to commercial agreements with Tesla.",
+      "claim": "Tesla's proxy discloses that director JB Straubel is CEO of Redwood Materials, which has commercial agreements with Tesla: Tesla incurred ~$3.3M of expenses in 2025 and recognized ~$12.9M from scrap sales to Redwood.",
+      "title": "Director Straubel's Redwood Materials is a Tesla counterparty",
+      "severity": "medium",
+      "verified": true,
+      "source": {
+        "company": "Tesla, Inc.",
+        "form": "DEF 14A",
+        "filedAt": "2026-10-19",
+        "url": "https://www.sec.gov/Archives/edgar/data/1318605/000110465926116700/tm267596-1_def14a.htm",
+        "page": 77
+      }
+    },
+    {
+      "id": "f2",
+      "seedId": "s2",
+      "docId": "000110465926116700/tm267596-1_def14a.htm",
+      "quote": "on January 16, 2026, Tesla entered into an agreement with xAI Holdings to invest approximately $2.00 billion to acquire shares of Series E Preferred Stock of xAI Holdings",
+      "claim": "Tesla's proxy confirms a $2.0bn agreement (Jan 16, 2026) to buy xAI Holdings Series E preferred, which after the Feb 2026 SpaceX-xAI merger converted into SpaceX Class A shares.",
+      "title": "$2.0bn xAI Holdings investment disclosed as related-person transaction",
+      "severity": "high",
+      "verified": true,
+      "source": {
+        "company": "Tesla, Inc.",
+        "form": "DEF 14A",
+        "filedAt": "2026-10-19",
+        "url": "https://www.sec.gov/Archives/edgar/data/1318605/000110465926116700/tm267596-1_def14a.htm",
+        "page": 76
+      }
+    },
+    {
+      "id": "f3",
+      "seedId": "s2",
+      "docId": "000110465926116700/tm267596-1_def14a.htm",
+      "quote": "Tesla also recognized revenue of approximately $430.1 million in 2025",
+      "claim": "The proxy confirms the ~$430m in 2025 revenue from xAI relates to sales of Tesla Megapack products, plus ~$78.1M through February 2026.",
+      "title": "~$430.1M of 2025 revenue from xAI, primarily Megapack sales",
+      "severity": "medium",
+      "verified": true,
+      "source": {
+        "company": "Tesla, Inc.",
+        "form": "DEF 14A",
+        "filedAt": "2026-10-19",
+        "url": "https://www.sec.gov/Archives/edgar/data/1318605/000110465926116700/tm267596-1_def14a.htm",
+        "page": 76
+      }
+    },
+    {
+      "id": "f4",
+      "seedId": "s1",
+      "docId": "000110465926116700/tm267596-1_def14a.htm",
+      "quote": "Compensation (Chair)\n•\nNominating and Corporate Governance (Chair)",
+      "claim": "Tesla's 2026 proxy identifies Ira Ehrenpreis as Chair of both the Compensation and Nominating and Corporate Governance Committees — the committees that would oversee CEO pay and related-party transactions.",
+      "title": "Ehrenpreis chairs both Compensation and Governance committees",
+      "severity": "low",
+      "verified": true,
+      "source": {
+        "company": "Tesla, Inc.",
+        "form": "DEF 14A",
+        "filedAt": "2026-10-19",
+        "url": "https://www.sec.gov/Archives/edgar/data/1318605/000110465926116700/tm267596-1_def14a.htm",
+        "page": 23
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "Redwood Materials",
+      "to": "Tesla, Inc.",
+      "type": "related_party",
+      "findingId": "f1"
+    },
+    {
+      "from": "Tesla, Inc.",
+      "to": "xAI Holdings",
+      "type": "investment",
+      "findingId": "f2"
+    },
+    {
+      "from": "Ira Ehrenpreis",
+      "to": "Tesla, Inc.",
+      "type": "board_seat",
+      "findingId": "f4"
+    }
+  ],
+  "summary": "Tesla's 2026 proxy confirms the core related-party facts behind all three seeds: a ~$2.0bn xAI Holdings preferred investment (converted to SpaceX shares after the Feb 2026 merger), ~$430.1M of 2025 revenue from xAI mainly from Megapack sales, and Redwood Materials as a Tesla counterparty while director JB Straubel is its CEO. Ehrenpreis's committee chairmanships are verified, and the proxy confirms xAI became a SpaceX subsidiary in February 2026, but the budget ran out before I could pull SpaceX filings naming Ehrenpreis as a SpaceX director.",
+  "usage": {
+    "toolCalls": 12,
+    "findingAttempts": 4,
+    "seconds": 23.1
+  }
+}
