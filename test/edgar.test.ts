@@ -134,7 +134,7 @@ describe("document fetching and search", () => {
     expect(text).toContain("zerowidthclean");
     expect(text).toContain("PricewaterhouseCoopers");
     expect(text).toContain("$2.0 billion");
-    expect(text).toContain("$2.0 1 and index X 2");
+    expect(text).toContain("$2.0 1 and index X2");
     expect(text).not.toMatch(/DOCTYPE|xml version|CUSTOM declaration/i);
     expect(text).toContain("Second page");
     expect(text).not.toMatch(/noise|hidden display content/);
